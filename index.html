@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .chat-bubble-user {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        }
+        
+        .chat-bubble-ai {
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            color: #374151;
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .webcam-frame {
+            border: 3px solid #4f46e5;
+            border-radius: 12px;
+            background: #1f2937;
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: blink 1.5s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <div class="container mx-auto px-4 py-6 max-w-7xl">
+        <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 mb-6 shadow-xl">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-white">AI Chat Assistant</h1>
+                        <p class="text-white/70">Asisten pintar untuk membantu Anda</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <div class="status-indicator"></div>
+                    <span class="text-white/80 text-sm">Online</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 shadow-xl">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
+                                <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-white font-semibold">Email</h3>
+                    </div>
+                    <div class="space-y-3">
+                        <input type="email" id="emailInput" placeholder="email@example.com" class="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-lg text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                        <button onclick="connectEmail()" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg font-medium transition-colors">
+                            Hubungkan Email
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 shadow-xl">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-white font-semibold">Webcam</h3>
+                    </div>
+                    <div class="webcam-frame aspect-video mb-4 flex items-center justify-center">
+                        <div id="webcamStatus" class="text-center">
+                            <div class="w-16 h-16 bg-gray-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <svg class="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
+                                </svg>
+                            </div>
+                            <p class="text-gray-400 text-sm">Webcam Tidak Aktif</p>
+                        </div>
+                        <video id="webcamVideo" class="w-full h-full object-cover rounded-lg hidden"></video>
+                    </div>
+                    <button onclick="toggleWebcam()" id="webcamBtn" class="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-medium transition-colors">
+                        Aktifkan Webcam
+                    </button>
+                </div>
+
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 shadow-xl">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.816L4.846 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.846l3.537-3.816a1 1 0 011.617.816zM16 8a2 2 0 11-4 0 2 2 0 014 0z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-white font-semibold">Speaker</h3>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-white/80 text-sm">Volume</span>
+                            <span id="volumeValue" class="text-white font-medium">75%</span>
+                        </div>
+                        <input type="range" id="volumeSlider" min="0" max="100" value="75" class="w-full h-2 bg-white/20 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex space-x-2">
+                            <button onclick="toggleMute()" id="muteBtn" class="flex-1 bg-purple-500 hover:bg-purple-600 text-white py-2 rounded-lg font-medium transition-colors">
+                                🔊 Unmute
+                            </button>
+                            <button onclick="testSound()" class="flex-1 bg-purple-500 hover:bg-purple-600 text-white py-2 rounded-lg font-medium transition-colors">
+                                Test
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-3">
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl shadow-xl h-[600px] flex flex-col">
+                    <div class="p-6 border-b border-white/20">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-white font-semibold text-lg">AI Assistant</h3>
+                                <p class="text-white/60 text-sm">Siap membantu Anda 24/7</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="chatMessages" class="flex-1 p-6 overflow-y-auto space-y-4">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0">
+                                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div class="chat-bubble-ai px-4 py-3 rounded-2xl rounded-tl-md max-w-xs">
+                                <p class="text-sm">Halo! Saya AI Assistant Anda. Bagaimana saya bisa membantu Anda hari ini?</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-6 border-t border-white/20">
+                        <div class="flex space-x-4">
+                            <div class="flex-1 relative">
+                                <input 
+                                    type="text" 
+                                    id="chatInput" 
+                                    placeholder="Ketik pesan Anda di sini..." 
+                                    class="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-blue-400 pr-12"
+                                >
+                                <button id="voiceBtn" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/60 hover:text-white transition-colors">
+                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <button id="sendBtn" class="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-6 py-3 rounded-xl font-medium transition-all transform hover:scale-105">
+                                Kirim
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let webcamActive = false;
+        let isMuted = false;
+        let isListening = false;
+        let recognition = null; // Variable for SpeechRecognition
+
+        // Email connection
+        function connectEmail() {
+            const email = document.getElementById('emailInput').value;
+            if (email) {
+                addMessage('ai', `Email ${email} berhasil terhubung! Anda akan menerima notifikasi chat di email tersebut.`);
+            } else {
+                alert('Silakan masukkan alamat email terlebih dahulu.');
+            }
+        }
+
+        // Webcam functionality
+        async function toggleWebcam() {
+            const video = document.getElementById('webcamVideo');
+            const status = document.getElementById('webcamStatus');
+            const btn = document.getElementById('webcamBtn');
+
+            if (!webcamActive) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    video.srcObject = stream;
+                    video.play();
+                    
+                    video.classList.remove('hidden');
+                    status.classList.add('hidden');
+                    btn.textContent = 'Matikan Webcam';
+                    btn.classList.remove('bg-green-500', 'hover:bg-green-600');
+                    btn.classList.add('bg-red-500', 'hover:bg-red-600');
+                    webcamActive = true;
+                    
+                    addMessage('ai', 'Webcam berhasil diaktifkan! Saya dapat melihat Anda sekarang.');
+                } catch (error) {
+                    addMessage('ai', 'Tidak dapat mengakses webcam. Pastikan Anda memberikan izin akses.');
+                }
+            } else {
+                const stream = video.srcObject;
+                const tracks = stream.getTracks();
+                tracks.forEach(track => track.stop());
+                
+                video.classList.add('hidden');
+                status.classList.remove('hidden');
+                btn.textContent = 'Aktifkan Webcam';
+                btn.classList.remove('bg-red-500', 'hover:bg-red-600');
+                btn.classList.add('bg-green-500', 'hover:bg-green-600');
+                webcamActive = false;
+                
+                addMessage('ai', 'Webcam telah dimatikan.');
+            }
+        }
+
+        // Speaker functionality
+        function toggleMute() {
+            const btn = document.getElementById('muteBtn');
+            isMuted = !isMuted;
+            
+            if (isMuted) {
+                btn.textContent = '🔇 Muted';
+                btn.classList.add('bg-red-500', 'hover:bg-red-600');
+                btn.classList.remove('bg-purple-500', 'hover:bg-purple-600');
+                addMessage('ai', 'Audio telah di-mute.');
+            } else {
+                btn.textContent = '🔊 Unmute';
+                btn.classList.remove('bg-red-500', 'hover:bg-red-600');
+                btn.classList.add('bg-purple-500', 'hover:bg-purple-600');
+                addMessage('ai', 'Audio telah di-unmute.');
+            }
+        }
+
+        function testSound() {
+            if (!isMuted) {
+                addMessage('ai', '🎵 Test audio berhasil! Volume saat ini: ' + document.getElementById('volumeSlider').value + '%');
+            } else {
+                addMessage('ai', 'Audio sedang di-mute. Silakan unmute terlebih dahulu.');
+            }
+        }
+
+        // Volume slider
+        document.getElementById('volumeSlider').addEventListener('input', function() {
+            document.getElementById('volumeValue').textContent = this.value + '%';
+        });
+
+        // Voice input with SpeechRecognition API
+        function toggleVoiceInput() {
+            const btn = document.getElementById('voiceBtn');
+            const input = document.getElementById('chatInput');
+
+            if (!('SpeechRecognition' in window) && !('webkitSpeechRecognition' in window)) {
+                addMessage('ai', 'Maaf, browser Anda tidak mendukung Web Speech API.');
+                return;
+            }
+
+            if (!isListening) {
+                btn.classList.add('pulse-animation', 'text-red-400');
+                isListening = true;
+                addMessage('ai', '🎤 Mendengarkan... Silakan bicara sekarang.');
+
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.lang = 'id-ID';
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+
+                recognition.start();
+
+                recognition.onresult = (event) => {
+                    const speechResult = event.results[0][0].transcript;
+                    input.value = speechResult;
+                    addMessage('ai', 'Input suara berhasil dikonversi ke teks!');
+                };
+
+                recognition.onend = () => {
+                    btn.classList.remove('pulse-animation', 'text-red-400');
+                    isListening = false;
+                };
+
+                recognition.onerror = (event) => {
+                    btn.classList.remove('pulse-animation', 'text-red-400');
+                    isListening = false;
+                    addMessage('ai', 'Terjadi kesalahan saat pengenalan suara: ' + event.error);
+                };
+            } else {
+                if (recognition) {
+                    recognition.stop();
+                }
+                btn.classList.remove('pulse-animation', 'text-red-400');
+                isListening = false;
+            }
+        }
+        
+        // Chat functionality
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                addMessage('user', message);
+                input.value = '';
+                
+                // Simulate AI response
+                setTimeout(() => {
+                    const responses = [
+                        'Terima kasih atas pertanyaan Anda! Saya akan membantu Anda dengan senang hati.',
+                        'Itu pertanyaan yang menarik! Mari saya bantu Anda menemukan solusinya.',
+                        'Saya memahami kebutuhan Anda. Berikut adalah beberapa saran yang mungkin membantu.',
+                        'Berdasarkan informasi yang Anda berikan, saya merekomendasikan langkah-langkah berikut.',
+                        'Saya senang bisa membantu! Apakah ada hal lain yang ingin Anda tanyakan?'
+                    ];
+                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                    addMessage('ai', randomResponse);
+                }, 1000);
+            }
+        }
+
+        function addMessage(sender, text) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            
+            if (sender === 'user') {
+                messageDiv.className = 'flex items-start space-x-3 justify-end';
+                messageDiv.innerHTML = `
+                    <div class="chat-bubble-user px-4 py-3 rounded-2xl rounded-tr-md max-w-xs text-white">
+                        <p class="text-sm">${text}</p>
+                    </div>
+                    <div class="w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0">
+                        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                `;
+            } else {
+                messageDiv.className = 'flex items-start space-x-3';
+                messageDiv.innerHTML = `
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0">
+                        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div class="chat-bubble-ai px-4 py-3 rounded-2xl rounded-tl-md max-w-xs">
+                        <p class="text-sm">${text}</p>
+                    </div>
+                `;
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Initialize and Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            addMessage('ai', 'Selamat datang di AI Chat Assistant! Saya siap membantu Anda. Anda dapat mengaktifkan webcam, menghubungkan email, dan mengatur audio sesuai kebutuhan.');
+
+            document.getElementById('sendBtn').addEventListener('click', sendMessage);
+            document.getElementById('chatInput').addEventListener('keypress', handleKeyPress);
+            document.getElementById('voiceBtn').addEventListener('click', toggleVoiceInput);
+        });
+    </script>
+</body>
+</html>
